@@ -1,7 +1,7 @@
 <script setup>
-import { ref } from 'vue';
-import { Head, Link, useForm } from '@inertiajs/vue3';
-import { BookOpen, Eye, EyeOff, ShieldAlert, Sparkles, ArrowLeft } from 'lucide-vue-next';
+import { ref, onMounted } from 'vue'; // Added onMounted
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3'; // Added usePage
+import { BookOpen, Eye, EyeOff, ShieldAlert, Sparkles } from 'lucide-vue-next';
 
 defineProps({
     status: String,
@@ -13,15 +13,18 @@ const form = useForm({
     remember: false,
 });
 
-// Seen/Unseen Password Toggle State
 const showPassword = ref(false);
-
-// State for the beautiful approval explanation message
 const showApprovalModal = ref(false);
 
+// ⚡ Check if the server just sent a redirect flag from a fresh registration
+onMounted(() => {
+    if (usePage().props.flash?.account_created_pending) {
+        showApprovalModal.value = true;
+    }
+});
+
 const submit = () => {
-    // Front-end simulation guide for your evaluator presentation:
-    // If user inputs "pending@nexus.com", we intercept it to show the gorgeous error handler explanation.
+    // Intercept manual check simulation for demonstration
     if (form.email.toLowerCase().includes('pending')) {
         showApprovalModal.value = true;
         return;
@@ -30,7 +33,6 @@ const submit = () => {
     form.post(route('login'), {
         onFinish: () => form.reset('password'),
         onError: (errors) => {
-            // If backend says the user is suspended or pending, trigger the beautiful notice panel
             if (errors.status || errors.email?.includes('approved')) {
                 showApprovalModal.value = true;
             }
