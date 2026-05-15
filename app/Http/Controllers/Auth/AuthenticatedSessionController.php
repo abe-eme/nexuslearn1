@@ -7,7 +7,7 @@ use App\Http\Requests\Auth\LoginRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Route;
+use Illuminate\Validation\ValidationException; // Ensure this line is at the top
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -29,8 +29,25 @@ class AuthenticatedSessionController extends Controller
      */
     public function store(LoginRequest $request): RedirectResponse
     {
+        // 1. Run the default credentials authentication check
         $request->authenticate();
 
+        // 2. Check the user profile status right after they authenticate
+        $user = Auth::user();
+        if ($user->status === 'pending') {
+            // Log them out immediately to kill the session
+            Auth::logout();
+
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            // 🛑 THE SECURITY LOCK: Throw the message that triggers your beautiful frontend modal
+            throw ValidationException::withMessages([
+                'status' => 'Your account is currently pending administrative approval.',
+            ]);
+        }
+
+        // 3. If they are active/approved, let them move into the dashboard smoothly
         $request->session()->regenerate();
 
         return redirect()->intended(route('dashboard', absolute: false));
